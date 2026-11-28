@@ -305,6 +305,12 @@ class MirrorTests(unittest.IsolatedAsyncioTestCase):
         root.mkdir()
         (root / "fixture.txt").write_text("fixture", encoding="utf-8")
         self.engine.cfg["l4"]["sources"][0]["source"] = str(root)
+        other_root = Path(self.tmp.name) / "filebrowser"
+        other_root.mkdir()
+        (other_root / "fixture.txt").write_text("fixture", encoding="utf-8")
+        self.engine.cfg["l4"]["sources"].append(
+            {"source": str(other_root), "name": "filebrowser", "uuid": UUID}
+        )
         self.engine.state.update(last_success="local-result")
         copies = []
 
@@ -317,6 +323,11 @@ class MirrorTests(unittest.IsolatedAsyncioTestCase):
                 progress(">f+++++++++|7\n")
             else:
                 copies.append(args)
+                if len(copies) == 1:
+                    progress(" 1,024 50% 1.00MB/s 0:00:01 (xfr#2, to-chk=1/3)\r")
+                    progress(" 1,024 100% 1.00MB/s 0:00:00\r")
+                else:
+                    progress(" 0 100% 0.00kB/s 0:00:00 (xfr#0, to-chk=0/1)\r")
             return ""
 
         with (
@@ -326,8 +337,12 @@ class MirrorTests(unittest.IsolatedAsyncioTestCase):
             ),
         ):
             await self.engine.mirror.run()
-        self.assertEqual(len(copies), 1)
-        self.assertEqual(self.engine.state.data["l4"]["status"], "success")
+        self.assertEqual(len(copies), 2)
+        summary = self.engine.state.data["l4"]
+        self.assertEqual(summary["status"], "success")
+        self.assertEqual(summary["completed_sources"], 2)
+        self.assertEqual(summary["files_transferred"], 2)
+        self.assertEqual(summary["bytes"], 1024)
         self.assertEqual(self.engine.state.data["last_success"], "local-result")
 
         copies.clear()

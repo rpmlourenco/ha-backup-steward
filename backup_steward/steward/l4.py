@@ -340,6 +340,8 @@ class Mirror:
         async with self.engine.lock:
             cfg = self.engine.cfg["l4"]
             results = []
+            total_bytes = 0
+            total_files = 0
             previous = self.engine.state.data.get("l4", {}).get("counts", {})
             self.update(
                 status="running",
@@ -435,8 +437,10 @@ class Mirror:
                     await execute(
                         rsync_args(cfg, self.directory, item), cfg["timeout_minutes"] * 60, self.progress
                     )
-                    self.parser.finish()
+                    metrics = self.parser.finish() or {}
                     self.publish_progress(force=True)
+                    total_bytes += metrics.get("bytes", 0)
+                    total_files += metrics.get("files_transferred") or 0
                     self.update(phase="verifying")
                     self.event("verifying", f"{item['name']}: envio terminado; a confirmar o recetor.")
                     await self.probe(cfg, item)
@@ -453,6 +457,9 @@ class Mirror:
                     last_success=now(),
                     counts=counts,
                     source=None,
+                    bytes=total_bytes,
+                    files_transferred=total_files,
+                    speed=None,
                     message="Espelho atualizado.",
                 )
                 self.event("complete", "Espelho atualizado; todas as origens concluídas.")

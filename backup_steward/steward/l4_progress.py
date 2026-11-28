@@ -28,7 +28,7 @@ class Progress:
                 "percent": int(percent),
                 "speed": speed,
                 "eta": clock if int(percent) < 100 else None,
-                "files_transferred": int(files) if files else None,
+                "files_transferred": int(files) if files is not None else (self.last or {}).get("files_transferred"),
                 "files_remaining": int(remaining) if remaining else None,
                 "files_total": int(total) if total else None,
                 "listing_complete": check != "ir-chk" if check else False,

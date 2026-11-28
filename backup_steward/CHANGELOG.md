@@ -1,3 +1,7 @@
+## 0.2.6
+
+- Show total files and logical rsync bytes across all sources in the completed L4 summary.
+
 ## 0.2.5
 
 - Run enabled L4 after a successful production backup, once safe disk removal, socket power-off and local lease release have completed.
